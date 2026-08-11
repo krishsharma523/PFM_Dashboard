@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FCGO PFM System Tracker</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css">
+<style>
+:root{
+  --navy:#16304F; --navy-2:#1E4270; --navy-light:#EAF0F7;
+  --crimson:#9B2242; --crimson-light:#F7E7EB;
+  --cream:#F6F4EE; --paper:#FFFFFF;
+  --ink:#1C2430; --ink-soft:#5B6472; --ink-faint:#8A93A0;
+  --line:#DEDCD2;
+  --ok:#2E7D5B; --ok-bg:#E4F2EB;
+  --warn:#B4780C; --warn-bg:#FBEEDB;
+  --danger:#B23A3A; --danger-bg:#FBEAEA;
+  --idle:#6B7280; --idle-bg:#EDEDEC;
+  --radius:10px;
+  font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--cream);color:var(--ink);}
+.wrap{max-width:1400px;margin:0 auto;padding:28px 24px 60px;}
+.header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:22px;flex-wrap:wrap;border-bottom:2px solid var(--navy);padding-bottom:16px;}
+.header h1{font-size:21px;font-weight:700;margin:0 0 4px;color:var(--navy);letter-spacing:.2px;}
+.header .sub{font-size:13px;color:var(--ink-soft);}
+.header .tag{display:inline-block;background:var(--navy);color:#fff;font-size:11px;font-weight:600;letter-spacing:.6px;padding:3px 9px;border-radius:20px;margin-right:8px;text-transform:uppercase;}
+.btn{border:1px solid var(--navy);background:var(--paper);color:var(--navy);font-size:13px;font-weight:600;padding:9px 16px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.15s;}
+.btn:hover{background:var(--navy-light);}
+.btn.primary{background:var(--navy);color:#fff;}
+.btn.primary:hover{background:var(--navy-2);}
+.btn.danger{border-color:var(--crimson);color:var(--crimson);}
+.btn.danger:hover{background:var(--crimson-light);}
+.btn.ghost{border:none;background:transparent;padding:6px 8px;}
+
+.rail{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:20px;}
+.rail-card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px;border-left:4px solid var(--navy);}
+.rail-card .rname{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:2px;}
+.rail-card .rmeta{font-size:11.5px;color:var(--ink-faint);margin-bottom:10px;}
+.rail-bar{height:7px;background:var(--line);border-radius:5px;overflow:hidden;margin-bottom:6px;}
+.rail-bar>div{height:100%;background:var(--navy);}
+.rail-foot{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-soft);}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px;}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;}
+.stat .n{font-size:22px;font-weight:700;color:var(--navy);}
+.stat .l{font-size:11.5px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.4px;}
+.stat.ok .n{color:var(--ok);} .stat.warn .n{color:var(--warn);} .stat.danger .n{color:var(--danger);}
+
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px;justify-content:space-between;}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+select, input[type=text], input[type=search]{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;background:var(--paper);color:var(--ink);}
+input[type=search]{min-width:220px;}
+
+.tablewrap{background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+table{width:100%;border-collapse:collapse;font-size:12.5px;}
+thead th{background:var(--navy-light);color:var(--navy);text-align:left;padding:10px 12px;font-weight:700;white-space:nowrap;border-bottom:1px solid var(--line);position:sticky;top:0;}
+tbody td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;}
+tbody tr:hover{background:#FBFAF6;}
+.sysbadge{display:inline-block;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--navy);color:#fff;letter-spacing:.3px;}
+.pname{font-weight:600;color:var(--ink);}
+.pdesc{color:var(--ink-soft);font-size:11.5px;margin-top:2px;max-width:230px;}
+.progwrap{display:flex;align-items:center;gap:8px;min-width:110px;}
+.pbar{flex:1;height:6px;background:var(--line);border-radius:4px;overflow:hidden;}
+.pbar>div{height:100%;}
+.status-pill{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;}
+.status-Completed{background:var(--ok-bg);color:var(--ok);}
+.status-InProgress{background:var(--navy-light);color:var(--navy);}
+.status-Delayed{background:var(--danger-bg);color:var(--danger);}
+.status-NotStarted{background:var(--idle-bg);color:var(--idle);}
+.remarks{color:var(--ink-soft);font-size:11.5px;max-width:180px;}
+.people{font-size:11.5px;line-height:1.6;color:var(--ink-soft);}
+.people b{color:var(--ink);font-weight:600;}
+.rowactions{display:flex;gap:4px;white-space:nowrap;}
+.empty{padding:50px 20px;text-align:center;color:var(--ink-faint);}
+.empty i{font-size:34px;display:block;margin-bottom:10px;}
+
+.overlay{position:fixed;inset:0;background:rgba(20,25,35,.5);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:40px 16px;overflow:auto;}
+.overlay.show{display:flex;}
+.modal{background:var(--paper);border-radius:14px;max-width:720px;width:100%;padding:26px 28px 22px;box-shadow:0 20px 60px rgba(0,0,0,.25);}
+.modal h2{font-size:17px;margin:0 0 16px;color:var(--navy);}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;}
+.fgrid .full{grid-column:1/-1;}
+.field label{display:block;font-size:11.5px;font-weight:700;color:var(--ink-soft);margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px;}
+.field input, .field select, .field textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;color:var(--ink);background:var(--cream);}
+.field textarea{resize:vertical;min-height:44px;}
+.modal-foot{display:flex;justify-content:space-between;align-items:center;margin-top:20px;padding-top:14px;border-top:1px solid var(--line);}
+.modal-foot .right{display:flex;gap:8px;}
+.range-row{display:flex;align-items:center;gap:10px;}
+.range-row input[type=range]{flex:1;}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
+@media (max-width:700px){.fgrid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<h1 class="sr-only">FCGO public financial management system project tracking dashboard</h1>
+<div class="wrap">
+
+  <div class="header">
+    <div>
+      <span class="tag">FCGO · System R&amp;D Section</span>
+      <h1>PFM system project tracker</h1>
+      <div class="sub">RMIS &middot; IPFMS/FMIS &middot; SuTRA &middot; PAMS &middot; mFMIS &middot; CGAS &middot; TSA — module &amp; enhancement tracking</div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn" id="exportBtn"><i class="ti ti-download"></i>Export CSV</button>
+      <button class="btn primary" id="addBtn"><i class="ti ti-plus"></i>Add project</button>
+    </div>
+  </div>
+
+  <div class="rail" id="railGrid"></div>
+
+  <div class="stats" id="statsGrid"></div>
+
+  <div class="toolbar">
+    <div class="filters">
+      <select id="fSystem"><option value="">All systems</option></select>
+      <select id="fStatus">
+        <option value="">All status</option>
+        <option value="NotStarted">Not started</option>
+        <option value="InProgress">In progress</option>
+        <option value="Delayed">Delayed</option>
+        <option value="Completed">Completed</option>
+      </select>
+      <select id="fSection"><option value="">All sections</option></select>
+      <input type="search" id="fSearch" placeholder="Search project, developer, focal person...">
+    </div>
+    <div style="font-size:12px;color:var(--ink-faint);" id="countLabel"></div>
+  </div>
+
+  <div class="tablewrap">
+    <table id="tbl">
+      <thead>
+        <tr>
+          <th>System / sub-system</th>
+          <th>Project / module</th>
+          <th>Related section</th>
+          <th>Team</th>
+          <th>Focal persons</th>
+          <th>Timeline</th>
+          <th>Progress</th>
+          <th>Remarks</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="empty" id="emptyState" style="display:none;">
+      <i class="ti ti-clipboard-list" aria-hidden="true"></i>
+      No projects yet. Click "Add project" to start tracking.
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2 id="modalTitle">Add project</h2>
+    <div class="fgrid">
+      <div class="field"><label>System</label>
+        <select id="f_system">
+          <option>RMIS</option><option>IPFMS/FMIS</option><option>SuTRA</option>
+          <option>PAMS</option><option>mFMIS</option><option>CGAS</option><option>TSA</option><option>Other</option>
+        </select>
+      </div>
+      <div class="field"><label>Sub-system</label><input id="f_subsystem" type="text" placeholder="e.g. Deposit (धरौटी) module"></div>
+
+      <div class="field full"><label>Project / module name</label><input id="f_project" type="text" placeholder="e.g. EBU office code entry (FMIS-CR-083/84-EBU-01)"></div>
+      <div class="field full"><label>Description — what this module/task does</label><textarea id="f_desc" placeholder="Brief scope of the work item"></textarea></div>
+
+      <div class="field"><label>Related section</label><input id="f_section" type="text" placeholder="e.g. Treasury Management Section"></div>
+      <div class="field"><label>Focal person — related section</label><input id="f_focalsec" type="text"></div>
+
+      <div class="field"><label>Frontend developer</label><input id="f_fe" type="text"></div>
+      <div class="field"><label>Backend developer</label><input id="f_be" type="text"></div>
+      <div class="field"><label>Database engineer</label><input id="f_db" type="text"></div>
+      <div class="field"><label>Focal person — IT section</label><input id="f_focalit" type="text"></div>
+
+      <div class="field"><label>Start date</label><input id="f_start" type="date"></div>
+      <div class="field"><label>Target date</label><input id="f_target" type="date"></div>
+
+      <div class="field full"><label>Progress (%)</label>
+        <div class="range-row">
+          <input id="f_progress" type="range" min="0" max="100" step="5" value="0">
+          <span id="f_progress_out" style="min-width:38px;font-weight:600;">0%</span>
+        </div>
+      </div>
+      <div class="field full"><label>Remarks — reason if not complete</label><textarea id="f_remarks" placeholder="e.g. Awaiting API access from bank partner"></textarea></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn danger" id="deleteBtn" style="display:none;"><i class="ti ti-trash"></i>Delete</button>
+      <div class="right">
+        <button class="btn" id="cancelBtn">Cancel</button>
+        <button class="btn primary" id="saveBtn"><i class="ti ti-check"></i>Save project</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'fcgo-pfm-projects-v1';
+let projects = [];
+let editingId = null;
+
+function uid(){ return 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2,7); }
+
+async function loadData(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY);
+    projects = res ? JSON.parse(res.value) : seedData();
+  }catch(e){
+    projects = seedData();
+  }
+  render();
+}
+async function saveData(){
+  try{ await window.storage.set(STORAGE_KEY, JSON.stringify(projects)); }
+  catch(e){ console.error('Storage save failed', e); }
+}
+
+function seedData(){
+  const today = new Date();
+  const d = (offsetDays)=>{ const t=new Date(today); t.setDate(t.getDate()+offsetDays); return t.toISOString().slice(0,10); };
+  return [
+    {id:uid(), system:'IPFMS/FMIS', subsystem:'Deposit (धरौटी) module', project:'EBU office code entry capability (FMIS-CR-083/84-EBU-01)',
+     desc:'SQL schema change to allow EBU offices to enter office codes for deposit transfers.', section:'Budget & Programme Section',
+     fe:'', be:'', db:'', focalSec:'', focalIt:'', start:d(-30), target:d(15), progress:60, remarks:'Awaiting sign-off on schema migration script.'},
+    {id:uid(), system:'RMIS', subsystem:'Bank / wallet integration', project:'Nagarik App onboarding',
+     desc:'Integrate RMIS revenue collection with Nagarik App as an additional payment channel.', section:'Revenue Management Section',
+     fe:'', be:'', db:'', focalSec:'', focalIt:'', start:d(-90), target:d(-5), progress:100, remarks:''},
+    {id:uid(), system:'SuTRA', subsystem:'Mobile app', project:'SuTRA v2.0 mobile requirements (TOR)',
+     desc:'Define functional and mobile requirements for SuTRA version 2.0.', section:'Local Government Section',
+     fe:'', be:'', db:'', focalSec:'', focalIt:'', start:d(-20), target:d(40), progress:30, remarks:'TOR drafted; vendor selection pending.'}
+  ];
+}
+
+function statusOf(p){
+  if(p.progress>=100) return 'Completed';
+  const today = new Date().toISOString().slice(0,10);
+  if(p.target && p.target < today && p.progress<100) return 'Delayed';
+  if(p.progress>0) return 'InProgress';
+  return 'NotStarted';
+}
+function statusLabel(s){
+  return {Completed:'Completed', InProgress:'In progress', Delayed:'Delayed', NotStarted:'Not started'}[s];
+}
+function barColor(status){
+  return {Completed:'var(--ok)', InProgress:'var(--navy)', Delayed:'var(--danger)', NotStarted:'var(--idle)'}[status];
+}
+function fmtDate(s){ if(!s) return '—'; const [y,m,d]=s.split('-'); return d+'/'+m+'/'+y; }
+
+const SYSTEMS = ['RMIS','IPFMS/FMIS','SuTRA','PAMS','mFMIS','CGAS','TSA','Other'];
+
+function populateFilterOptions(){
+  const fSystem = document.getElementById('fSystem');
+  fSystem.innerHTML = '<option value="">All systems</option>' + SYSTEMS.map(s=>`<option value="${s}">${s}</option>`).join('');
+  const sections = [...new Set(projects.map(p=>p.section).filter(Boolean))].sort();
+  const fSection = document.getElementById('fSection');
+  fSection.innerHTML = '<option value="">All sections</option>' + sections.map(s=>`<option value="${s}">${s}</option>`).join('');
+}
+
+function renderRail(){
+  const rail = document.getElementById('railGrid');
+  rail.innerHTML = SYSTEMS.filter(s=>s!=='Other').map(sys=>{
+    const items = projects.filter(p=>p.system===sys);
+    const count = items.length;
+    const avg = count? Math.round(items.reduce((a,p)=>a+Number(p.progress||0),0)/count) : 0;
+    return `<div class="rail-card">
+      <div class="rname">${sys}</div>
+      <div class="rmeta">${count} project${count!==1?'s':''} tracked</div>
+      <div class="rail-bar"><div style="width:${avg}%"></div></div>
+      <div class="rail-foot"><span>Avg progress</span><span><b>${avg}%</b></span></div>
+    </div>`;
+  }).join('');
+}
+
+function renderStats(){
+  const total = projects.length;
+  const completed = projects.filter(p=>statusOf(p)==='Completed').length;
+  const inprog = projects.filter(p=>statusOf(p)==='InProgress').length;
+  const delayed = projects.filter(p=>statusOf(p)==='Delayed').length;
+  const notstarted = projects.filter(p=>statusOf(p)==='NotStarted').length;
+  const stats = document.getElementById('statsGrid');
+  stats.innerHTML = `
+    <div class="stat"><div class="n">${total}</div><div class="l">Total projects</div></div>
+    <div class="stat ok"><div class="n">${completed}</div><div class="l">Completed</div></div>
+    <div class="stat"><div class="n">${inprog}</div><div class="l">In progress</div></div>
+    <div class="stat danger"><div class="n">${delayed}</div><div class="l">Delayed</div></div>
+    <div class="stat warn"><div class="n">${notstarted}</div><div class="l">Not started</div></div>
+  `;
+}
+
+function getFiltered(){
+  const sys = document.getElementById('fSystem').value;
+  const status = document.getElementById('fStatus').value;
+  const section = document.getElementById('fSection').value;
+  const q = document.getElementById('fSearch').value.trim().toLowerCase();
+  return projects.filter(p=>{
+    if(sys && p.system!==sys) return false;
+    if(status && statusOf(p)!==status) return false;
+    if(section && p.section!==section) return false;
+    if(q){
+      const hay = [p.project,p.subsystem,p.desc,p.fe,p.be,p.db,p.focalSec,p.focalIt,p.section].join(' ').toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderTable(){
+  const list = getFiltered();
+  const tbody = document.getElementById('tbody');
+  document.getElementById('countLabel').textContent = `Showing ${list.length} of ${projects.length}`;
+  document.getElementById('emptyState').style.display = list.length ? 'none' : 'block';
+  document.getElementById('tbl').style.display = list.length ? 'table' : 'none';
+
+  tbody.innerHTML = list.map(p=>{
+    const st = statusOf(p);
+    return `<tr data-id="${p.id}">
+      <td><span class="sysbadge">${p.system}</span><div class="pdesc" style="margin-top:6px;">${p.subsystem||'—'}</div></td>
+      <td><div class="pname">${p.project||'Untitled'}</div><div class="pdesc">${p.desc||''}</div></td>
+      <td style="font-size:12px;">${p.section||'—'}</td>
+      <td class="people">
+        ${p.fe?`<div><b>FE:</b> ${p.fe}</div>`:''}
+        ${p.be?`<div><b>BE:</b> ${p.be}</div>`:''}
+        ${p.db?`<div><b>DB:</b> ${p.db}</div>`:''}
+        ${(!p.fe && !p.be && !p.db)?'—':''}
+      </td>
+      <td class="people">
+        ${p.focalSec?`<div><b>Section:</b> ${p.focalSec}</div>`:''}
+        ${p.focalIt?`<div><b>IT:</b> ${p.focalIt}</div>`:''}
+        ${(!p.focalSec && !p.focalIt)?'—':''}
+      </td>
+      <td style="font-size:11.5px;color:var(--ink-soft);white-space:nowrap;">
+        <div><i class="ti ti-player-play" style="font-size:12px;"></i> ${fmtDate(p.start)}</div>
+        <div><i class="ti ti-flag" style="font-size:12px;"></i> ${fmtDate(p.target)}</div>
+      </td>
+      <td>
+        <div class="progwrap">
+          <div class="pbar"><div style="width:${p.progress}%;background:${barColor(st)}"></div></div>
+          <span style="font-size:11.5px;font-weight:600;">${p.progress}%</span>
+        </div>
+        <span class="status-pill status-${st}" style="margin-top:6px;display:inline-block;">${statusLabel(st)}</span>
+      </td>
+      <td class="remarks">${p.remarks||'—'}</td>
+      <td>
+        <div class="rowactions">
+          <button class="btn ghost editBtn" data-id="${p.id}" aria-label="Edit"><i class="ti ti-edit"></i></button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  tbody.querySelectorAll('.editBtn').forEach(b=>b.addEventListener('click', ()=>openModal(b.dataset.id)));
+}
+
+function render(){
+  populateFilterOptions();
+  renderRail();
+  renderStats();
+  renderTable();
+}
+
+function openModal(id){
+  editingId = id || null;
+  const p = id ? projects.find(x=>x.id===id) : null;
+  document.getElementById('modalTitle').textContent = p ? 'Edit project' : 'Add project';
+  document.getElementById('deleteBtn').style.display = p ? 'inline-flex' : 'none';
+  document.getElementById('f_system').value = p?.system || 'RMIS';
+  document.getElementById('f_subsystem').value = p?.subsystem || '';
+  document.getElementById('f_project').value = p?.project || '';
+  document.getElementById('f_desc').value = p?.desc || '';
+  document.getElementById('f_section').value = p?.section || '';
+  document.getElementById('f_focalsec').value = p?.focalSec || '';
+  document.getElementById('f_fe').value = p?.fe || '';
+  document.getElementById('f_be').value = p?.be || '';
+  document.getElementById('f_db').value = p?.db || '';
+  document.getElementById('f_focalit').value = p?.focalIt || '';
+  document.getElementById('f_start').value = p?.start || '';
+  document.getElementById('f_target').value = p?.target || '';
+  document.getElementById('f_progress').value = p?.progress || 0;
+  document.getElementById('f_progress_out').textContent = (p?.progress||0)+'%';
+  document.getElementById('f_remarks').value = p?.remarks || '';
+  document.getElementById('overlay').classList.add('show');
+}
+function closeModal(){ document.getElementById('overlay').classList.remove('show'); editingId=null; }
+
+async function saveProject(){
+  const data = {
+    system: document.getElementById('f_system').value,
+    subsystem: document.getElementById('f_subsystem').value.trim(),
+    project: document.getElementById('f_project').value.trim(),
+    desc: document.getElementById('f_desc').value.trim(),
+    section: document.getElementById('f_section').value.trim(),
+    focalSec: document.getElementById('f_focalsec').value.trim(),
+    fe: document.getElementById('f_fe').value.trim(),
+    be: document.getElementById('f_be').value.trim(),
+    db: document.getElementById('f_db').value.trim(),
+    focalIt: document.getElementById('f_focalit').value.trim(),
+    start: document.getElementById('f_start').value,
+    target: document.getElementById('f_target').value,
+    progress: Number(document.getElementById('f_progress').value),
+    remarks: document.getElementById('f_remarks').value.trim(),
+  };
+  if(!data.project){ alert('Please enter a project / module name.'); return; }
+
+  if(editingId){
+    const idx = projects.findIndex(x=>x.id===editingId);
+    projects[idx] = {...projects[idx], ...data};
+  }else{
+    projects.push({id: uid(), ...data});
+  }
+  await saveData();
+  render();
+  closeModal();
+}
+
+async function deleteProject(){
+  if(!editingId) return;
+  if(!confirm('Delete this project entry? This cannot be undone.')) return;
+  projects = projects.filter(x=>x.id!==editingId);
+  await saveData();
+  render();
+  closeModal();
+}
+
+function exportCsv(){
+  const headers = ['System','Sub-system','Project','Description','Related section','Frontend dev','Backend dev','DB engineer','Focal (section)','Focal (IT)','Start date','Target date','Progress %','Status','Remarks'];
+  const rows = projects.map(p=>[
+    p.system,p.subsystem,p.project,p.desc,p.section,p.fe,p.be,p.db,p.focalSec,p.focalIt,p.start,p.target,p.progress,statusLabel(statusOf(p)),p.remarks
+  ]);
+  const csv = [headers, ...rows].map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'fcgo-pfm-project-tracker.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('addBtn').addEventListener('click', ()=>openModal(null));
+document.getElementById('cancelBtn').addEventListener('click', closeModal);
+document.getElementById('saveBtn').addEventListener('click', saveProject);
+document.getElementById('deleteBtn').addEventListener('click', deleteProject);
+document.getElementById('exportBtn').addEventListener('click', exportCsv);
+document.getElementById('overlay').addEventListener('click', (e)=>{ if(e.target.id==='overlay') closeModal(); });
+document.getElementById('f_progress').addEventListener('input', (e)=>{
+  document.getElementById('f_progress_out').textContent = e.target.value+'%';
+});
+['fSystem','fStatus','fSection'].forEach(id=>document.getElementById(id).addEventListener('change', renderTable));
+document.getElementById('fSearch').addEventListener('input', renderTable);
+
+loadData();
+</script>
+</body>
+</html>
